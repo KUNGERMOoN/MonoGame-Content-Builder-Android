@@ -24,13 +24,13 @@ class ContentBuilderLogger : ContentBuildLogger
         if (level < LoggerLogLevel)
             return;
 
-        Console.ForegroundColor = level switch
+        SetColor(level switch
         {
             LogLevel.Debug => ConsoleColor.Black,
             LogLevel.Warning => ConsoleColor.Yellow,
             LogLevel.Error => ConsoleColor.Red,
             _ => ConsoleColor.Gray
-        };
+        });
 
         var currentPath = _relativePaths.Count > 0 ? $"{string.Join(" > ", _relativePaths.Reverse())}: " : "";
         var spacing = string.Empty.PadLeft(Math.Max(0, _indentCount * 2), ' ');
@@ -39,7 +39,25 @@ class ContentBuilderLogger : ContentBuildLogger
         foreach (var subMessage in message.Split(['\r', '\n'], StringSplitOptions.None))
             Console.WriteLine($"{time}[{level.ToString()[0]}] {currentPath}{spacing}{subMessage}");
 
-        Console.ForegroundColor = ConsoleColor.Gray;
+        SetColor(ConsoleColor.Gray);
+    }
+
+    private static bool _colorsSupported = !OperatingSystem.IsAndroid();
+
+    private static void SetColor(ConsoleColor color)
+    {
+        if (!_colorsSupported)
+            return;
+
+        try
+        {
+            Console.ForegroundColor = color;
+        }
+        catch (PlatformNotSupportedException)
+        {
+            // Android (and other hosts without a real terminal).
+            _colorsSupported = false;
+        }
     }
 
     public override void PushFile(string filename)

@@ -113,6 +113,39 @@
     </Content>
   </ItemGroup>
   
+  <!--
+    Android: there are no NuGet native assets when the pipeline runs on Android (e.g. inside an
+    on-device IDE), so an Android build embeds the native libraries and tools built by
+    native/android-pipeline/build.sh as one zip per ABI. They are extracted at runtime by
+    Native/PipelineNativeLibraries.cs. Build with:
+      dotnet build -p:MonoGameAndroidNativesDir=<folder containing arm64-v8a/, x86_64/, ...>
+  -->
+  <ItemGroup>
+    <_MGAndroidAbi Include="arm64-v8a" Rid="android-arm64" />
+    <_MGAndroidAbi Include="x86_64" Rid="android-x64" />
+    <_MGAndroidAbi Include="armeabi-v7a" Rid="android-arm" />
+    <_MGAndroidAbi Include="x86" Rid="android-x86" />
+  </ItemGroup>
+
+  <Target Name="EmbedAndroidNatives" BeforeTargets="BeforeBuild" Condition="'$(MonoGameAndroidNativesDir)' != ''">
+    <PropertyGroup>
+      <_MGAndroidNativesZipDir>$(IntermediateOutputPath)android-natives\</_MGAndroidNativesZipDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_MGAndroidNativesZipDir)" />
+    <MakeDir Directories="$(_MGAndroidNativesZipDir)" />
+    <ZipDirectory
+      Condition="Exists('$(MonoGameAndroidNativesDir)\%(_MGAndroidAbi.Identity)')"
+      SourceDirectory="$(MonoGameAndroidNativesDir)\%(_MGAndroidAbi.Identity)"
+      DestinationFile="$(_MGAndroidNativesZipDir)%(_MGAndroidAbi.Rid).zip"
+      Overwrite="true" />
+    <ItemGroup>
+      <_MGAndroidNativesZip Include="$(_MGAndroidNativesZipDir)*.zip" />
+      <EmbeddedResource Include="@(_MGAndroidNativesZip)" LogicalName="MonoGame.Pipeline.Natives.%(Filename).zip" />
+    </ItemGroup>
+    <Error Condition="'@(_MGAndroidNativesZip)' == ''" Text="No Android ABI folders found in MonoGameAndroidNativesDir '$(MonoGameAndroidNativesDir)'." />
+    <Message Importance="high" Text="Embedding Android natives: @(_MGAndroidNativesZip->'%(Filename)')" />
+  </Target>
+
   <Import Project="..\external\CppNet\CppNet.targets" />
 
   <Import Project="..\Switch2\MonoGame.Framework.Content.Pipeline.targets" Condition="exists('..\Switch2\MonoGame.Framework.Content.Pipeline.targets')" />

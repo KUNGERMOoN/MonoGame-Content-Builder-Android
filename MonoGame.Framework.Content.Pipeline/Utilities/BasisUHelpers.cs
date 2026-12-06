@@ -2,13 +2,13 @@
 // This file is subject to the terms and conditions defined in
 // file 'LICENSE.txt', which is part of this source code package.
 
+using MonoGame.Framework.Content.Pipeline;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Microsoft.Xna.Framework.Content.Pipeline.Graphics;
 using Microsoft.Xna.Framework.Graphics;
 using MonoGame.Framework.Content;
-using MonoGame.Tool;
 
 namespace Microsoft.Xna.Framework.Content.Pipeline.Utilities;
 
@@ -269,7 +269,7 @@ internal static class BasisU
     /// <returns>The exit code for the basisu process. </returns>
     public static int Run(string args, out string stdOut, out string stdErr, string? stdIn = null, string? workingDirectory = null)
     {
-        return Basisu.Run(args, out stdOut, out stdErr, stdIn, workingDirectory);
+        return ToolRunner.Basisu(args, out stdOut, out stdErr, stdIn, workingDirectory);
     }
 
     /// <summary>

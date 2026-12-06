@@ -86,13 +86,24 @@ static class ContentBuilderHelper
 
     public static void LoadAssemblies()
     {
+        _importers.Clear();
+        _processors.Clear();
+        _serverOptions.Clear();
+
         var assemblies = AppDomain.CurrentDomain.GetAssemblies();
 
         foreach (var a in assemblies)
             _loadedAssemblies.Add(a.GetName());
 
+        // Only assemblies referencing the pipeline can contain importers, processors
+        // or content servers. Skipping the rest matters when the builder runs inside
+        // a bigger host process (e.g. an on-device IDE on Android), where scanning
+        // every loaded assembly is slow and can fail on assemblies with missing references.
         foreach (var a in assemblies)
-            LoadAssemblyRefs(a);
+        {
+            if (IsPipelineAssembly(a))
+                LoadAssemblyRefs(a);
+        }
 
         var serializer = new SerializerBuilder()
             .WithNamingConvention(CamelCaseNamingConvention.Instance)
@@ -107,12 +118,21 @@ static class ContentBuilderHelper
             .IgnoreFields()
             .IgnoreUnmatchedProperties();
 
+        var tags = new HashSet<string>(StringComparer.Ordinal);
         assemblies = AppDomain.CurrentDomain.GetAssemblies();
         foreach (var a in assemblies)
         {
-            foreach (var t in a.GetTypes())
+            if (!IsPipelineAssembly(a))
+                continue;
+
+            foreach (var t in GetLoadableTypes(a))
             {
                 if (t.IsAbstract || t.IsInterface)
+                    continue;
+
+                // The same type can show up twice if an assembly got loaded into two load contexts.
+                var isPipelineType = t.GetInterface(nameof(IContentImporter)) != null || t.GetInterface(nameof(IContentProcessor)) != null;
+                if (isPipelineType && !tags.Add("!" + t.ToString()))
                     continue;
 
                 if (t.GetInterface(nameof(IContentImporter)) != null)
@@ -384,6 +404,40 @@ static class ContentBuilderHelper
         }
 
         return filePath.Replace('\\', '/');
+    }
+
+    private static bool IsPipelineAssembly(Assembly assembly)
+    {
+        var pipelineAssembly = typeof(ContentBuilderHelper).Assembly;
+        if (assembly == pipelineAssembly)
+            return true;
+
+        try
+        {
+            var pipelineName = pipelineAssembly.GetName().Name;
+            foreach (var reference in assembly.GetReferencedAssemblies())
+            {
+                if (reference.Name == pipelineName)
+                    return true;
+            }
+        }
+        catch
+        {
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.Where(t => t != null)!;
+        }
     }
 
     private static void LoadAssemblyRefs(Assembly assembly)

@@ -5,6 +5,7 @@
 using System.ComponentModel;
 using Microsoft.Win32;
 using Microsoft.Xna.Framework.Content.Pipeline.Graphics;
+using MonoGame.Framework.Content.Pipeline;
 using MonoGame.Framework.Utilities;
 using Glyph = Microsoft.Xna.Framework.Content.Pipeline.Graphics.Glyph;
 
@@ -45,6 +46,9 @@ namespace Microsoft.Xna.Framework.Content.Pipeline.Processors
                         directories.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "Library", "Fonts"));
                         directories.Add("/Library/Fonts");
                         directories.Add("/System/Library/Fonts/Supplemental");
+                        break;
+                    case OS.Linux when AndroidPlatform.IsAndroid:
+                        directories.AddRange(AndroidFontDirectories);
                         break;
                 }
 
@@ -233,8 +237,72 @@ namespace Microsoft.Xna.Framework.Content.Pipeline.Processors
             return glyphs.ToArray();
         }
 
+        private static readonly string[] AndroidFontDirectories = ["/system/fonts", "/product/fonts", "/system/product/fonts"];
+
+        /// <summary>
+        /// Android has no fontconfig (or shell), so look for "Name-Style.ttf" style files in the system font folders.
+        /// </summary>
+        private static string? FindAndroidFont(string name, string style)
+        {
+            var names = new[] { name, name.Replace(" ", "") }.Distinct().ToArray();
+            var styles = style.Replace(",", "").Replace(" ", "") switch
+            {
+                "Bold" => new[] { "Bold" },
+                "Italic" => new[] { "Italic" },
+                "BoldItalic" or "ItalicBold" => new[] { "BoldItalic" },
+                _ => new[] { "Regular", "" },
+            };
+
+            var candidates = new List<string>();
+            foreach (var n in names)
+            {
+                foreach (var s in styles)
+                {
+                    foreach (var ext in new[] { ".ttf", ".otf", ".ttc" })
+                    {
+                        if (s.Length > 0)
+                        {
+                            candidates.Add($"{n}-{s}{ext}");
+                            candidates.Add($"{n}{s}{ext}");
+                        }
+                        else
+                        {
+                            candidates.Add(n + ext);
+                        }
+                    }
+                }
+            }
+
+            foreach (var dir in AndroidFontDirectories)
+            {
+                string[] files;
+                try
+                {
+                    if (!Directory.Exists(dir))
+                        continue;
+                    files = Directory.GetFiles(dir);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach (var candidate in candidates)
+                {
+                    var match = files.FirstOrDefault(f => string.Equals(Path.GetFileName(f), candidate, StringComparison.OrdinalIgnoreCase));
+                    if (match != null)
+                        return match;
+                }
+            }
+
+            return null;
+        }
+
         private static string? FindFont(string name, string style)
         {
+            if (AndroidPlatform.IsAndroid)
+                return FindAndroidFont(name, style);
+
             if (CurrentPlatform.OS == OS.Windows)
             {
 #pragma warning disable CA1416 // Validate platform compatibility

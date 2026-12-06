@@ -2,10 +2,10 @@
 // This file is subject to the terms and conditions defined in
 // file 'LICENSE.txt', which is part of this source code package.
 
+using MonoGame.Framework.Content.Pipeline;
 using System;
 using Microsoft.Xna.Framework.Content.Pipeline.Graphics;
 using MonoGame.Framework.Content;
-using MonoGame.Tool;
 
 namespace Microsoft.Xna.Framework.Content.Pipeline.Utilities
 {
@@ -222,7 +222,7 @@ namespace Microsoft.Xna.Framework.Content.Pipeline.Utilities
         {
             errorMessage = null;
             var argStr = $"-file \"{pngFileName}\" -{format.formatString} -out \"{intermediateFileName}\" -fileformat ktx -forceprimaryencoding -noNormalDetection";
-            var exitCode = Crunch.Run(
+            var exitCode = ToolRunner.Crunch(
                 argStr,
                 out var stdOut,
                 out var stdErr

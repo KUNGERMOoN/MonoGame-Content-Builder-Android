@@ -1,9 +1,9 @@
-﻿// MonoGame - Copyright (C) MonoGame Foundation, Inc
+// MonoGame - Copyright (C) MonoGame Foundation, Inc
 // This file is subject to the terms and conditions defined in
 // file 'LICENSE.txt', which is part of this source code package.
 
+using MonoGame.Framework.Content.Pipeline;
 using System.Globalization;
-using MonoGame.Tool;
 
 namespace Microsoft.Xna.Framework.Content.Pipeline.Audio
 {
@@ -59,7 +59,7 @@ namespace Microsoft.Xna.Framework.Content.Pipeline.Audio
 
         public static void ProbeFormat(string sourceFile, out AudioFileType audioFileType, out AudioFormat audioFormat, out TimeSpan duration, out int loopStart, out int loopLength)
         {
-            var ffprobeExitCode = FFprobe.Run(
+            var ffprobeExitCode = ToolRunner.FFprobe(
                 $"-i \"{sourceFile}\" -show_format -show_entries streams -v quiet -of flat",
                 out var ffprobeStdout,
                 out _);
@@ -268,7 +268,7 @@ namespace Microsoft.Xna.Framework.Content.Pipeline.Audio
         public static void WritePcmFile(AudioContent content, string saveToFile, int bitRate = 192000, int? sampeRate = null)
         {
             var sampleArg = sampeRate != null ? $"-ar {sampeRate.Value}" : string.Empty;
-            var ffmpegExitCode = FFmpeg.Run(
+            var ffmpegExitCode = ToolRunner.FFmpeg(
                 $"-y -i \"{content.FileName}\" -vn -c:a pcm_s16le -b:a {bitRate} {sampleArg} -f:a wav -strict experimental \"{saveToFile}\"",
                 out var ffmpegStdout,
                 out var ffmpegStderr);
@@ -346,7 +346,7 @@ namespace Microsoft.Xna.Framework.Content.Pipeline.Audio
                 int ffmpegExitCode;
                 do
                 {
-                    ffmpegExitCode = FFmpeg.Run(
+                    ffmpegExitCode = ToolRunner.FFmpeg(
                         $"-y -i \"{content.FileName}\" -vn -c:a {ffmpegCodecName} -b:a {QualityToBitRate(quality)} -ar {QualityToSampleRate(quality, content.Format.SampleRate)} -f:a {ffmpegMuxerName} -strict experimental \"{temporaryOutput}\"",
                         out ffmpegStdout,
                         out ffmpegStderr);

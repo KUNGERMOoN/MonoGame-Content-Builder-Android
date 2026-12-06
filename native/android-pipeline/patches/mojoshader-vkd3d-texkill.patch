@@ -1,0 +1,42 @@
+--- a/mojoshader/mojoshader.c
++++ b/mojoshader/mojoshader.c
+@@ -3287,7 +3287,26 @@
+ static void emit_GLSL_TEXKILL(Context *ctx)
+ {
+     char dst[64]; get_GLSL_destarg_varname(ctx, dst, sizeof (dst));
+-    output_line(ctx, "if (any(lessThan(%s.xyz, vec3(0.0)))) discard;", dst);
++    // MonoGame: vkd3d-shader, which compiles HLSL on Android instead of
++    // d3dcompiler, writes texkill with a partial writemask (r0.x for
++    // clip(float)); only the components in the mask are tested then.
++    const int mask = ctx->dest_arg.writemask;
++    if (writemask_xyzw(mask) || writemask_xyz(mask))
++        output_line(ctx, "if (any(lessThan(%s.xyz, vec3(0.0)))) discard;", dst);
++    else
++    {
++        char swiz[5];
++        int count = 0;
++        if (mask & 0x1) swiz[count++] = 'x';
++        if (mask & 0x2) swiz[count++] = 'y';
++        if (mask & 0x4) swiz[count++] = 'z';
++        if (mask & 0x8) swiz[count++] = 'w';
++        swiz[count] = '\0';
++        if (count == 1)
++            output_line(ctx, "if (%s.%s < 0.0) discard;", dst, swiz);
++        else
++            output_line(ctx, "if (any(lessThan(%s.%s, vec%d(0.0)))) discard;", dst, swiz, count);
++    } // else
+ } // emit_GLSL_TEXKILL
+
+ static void glsl_texld(Context *ctx, const int texldd)
+@@ -7537,8 +7556,9 @@
+     //  say it's a dest arg. That's annoying.
+     const DestArgInfo *info = &ctx->dest_arg;
+     const RegisterType regtype = info->regtype;
+-    if (!writemask_xyzw(info->writemask))
+-        fail(ctx, "TEXKILL writemask must be .xyzw");
++    // MonoGame: partial writemasks come from vkd3d-shader, see emit_GLSL_TEXKILL.
++    if (info->writemask == 0)
++        fail(ctx, "TEXKILL writemask must not be empty");
+     else if ((regtype != REG_TYPE_TEMP) && (regtype != REG_TYPE_TEXTURE))
+         fail(ctx, "TEXKILL must use a temp or texture register");
+

@@ -1,0 +1,15 @@
+--- a/AssimpNet/Unmanaged/UnmanagedLibrary.cs
++++ b/AssimpNet/Unmanaged/UnmanagedLibrary.cs
+@@ -117,6 +117,12 @@
+             if(RuntimeInformation.OSDescription.Contains("Microsoft Windows"))
+                 return Platform.Windows;
+
++            // .NET 5+ reports Android as "ANDROID", not Linux. Android's bionic libc
++            // has the same dlopen/dlsym API in libdl.so, so the Linux implementation
++            // works (it falls back from libc.so.6 to libdl.so).
++            if(RuntimeInformation.IsOSPlatform(OSPlatform.Create("ANDROID")))
++                return Platform.Linux;
++
+             throw new InvalidOperationException("Cannot determine OS-specific implementation.");
+         }
+

@@ -23,7 +23,7 @@ public class ContentBuilderParams
     {
         private readonly Func<BindingContext, ContentBuilderParams> _contentBuilderArgsFunc;
 
-        public RootOptions(RootCommand rootCommand)
+        public RootOptions(Command rootCommand)
         {
             var defaultValues = new ContentBuilderParams();
 
@@ -245,7 +245,12 @@ public class ContentBuilderParams
     {
         var ret = new ContentBuilderParams();
         var defaultValues = new ContentBuilderParams();
-        var rootCommand = new RootCommand("Content builder and conntent server for MonoGame.");
+        const string description = "Content builder and conntent server for MonoGame.";
+        // RootCommand names itself after Environment.GetCommandLineArgs()[0], which is
+        // empty when the builder runs inside another app's process (e.g. an IDE on Android).
+        var rootCommand = Environment.GetCommandLineArgs().Length > 0
+            ? new RootCommand(description)
+            : new Command("ContentBuilder", description);
         var rootOptions = new RootOptions(rootCommand);
 
         var buildCommand = new Command("build", "Build all the content.");

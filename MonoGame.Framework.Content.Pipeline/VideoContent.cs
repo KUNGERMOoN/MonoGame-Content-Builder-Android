@@ -1,10 +1,10 @@
-﻿// MonoGame - Copyright (C) MonoGame Foundation, Inc
+// MonoGame - Copyright (C) MonoGame Foundation, Inc
 // This file is subject to the terms and conditions defined in
 // file 'LICENSE.txt', which is part of this source code package.
 
+using MonoGame.Framework.Content.Pipeline;
 using Microsoft.Xna.Framework.Media;
 using System.Globalization;
-using MonoGame.Tool;
 
 namespace Microsoft.Xna.Framework.Content.Pipeline
 {
@@ -64,7 +64,7 @@ namespace Microsoft.Xna.Framework.Content.Pipeline
 
             Filename = filename;
 
-            var result = FFprobe.Run($"-i \"{Filename}\" -show_format -select_streams v -show_streams -print_format ini", out var stdout, out var stderr);
+            var result = ToolRunner.FFprobe($"-i \"{Filename}\" -show_format -select_streams v -show_streams -print_format ini", out var stdout, out var stderr);
 
             if (result != 0)
             {

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ilspy-mcp": {
+      "type": "stdio",
+      "command": "ilspy-mcp",
+      "args": []
+    }
+  }
+}

@@ -1,0 +1,18 @@
+--- a/mojoshader/mojoshader.c
++++ b/mojoshader/mojoshader.c
+@@ -7747,11 +7747,12 @@
+         } // else if
+
+         // Shader Model 3 added swizzle support to this opcode.
++        // MonoGame: vkd3d-shader, which compiles HLSL on Android instead of
++        // d3dcompiler, swizzles src0 in SM2 code too. The GLSL profile applies
++        // src0's swizzle (make_GLSL_srcarg_string_vec2/3), so accept it.
+         if (!shader_version_atleast(ctx, 3, 0))
+         {
+-            if (!no_swizzle(src0->swizzle))
+-                fail(ctx, "TEXLD src0 must not swizzle");
+-            else if (!no_swizzle(src1->swizzle))
++            if (!no_swizzle(src1->swizzle))
+                 fail(ctx, "TEXLD src1 must not swizzle");
+         } // if
+

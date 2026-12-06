@@ -368,16 +368,23 @@ public abstract class ContentBuilder
 
     private void RunServer()
     {
-        Console.CancelKeyPress += delegate
+        try
         {
-            foreach (var server in Parameters.Servers)
+            Console.CancelKeyPress += delegate
             {
-                server.StopListening();
-            }
+                foreach (var server in Parameters.Servers)
+                {
+                    server.StopListening();
+                }
 
-            // We don't want to call CleanCache in server mode as we don't go through all the files!
-            ContentCache.FlushCache(this);
-        };
+                // We don't want to call CleanCache in server mode as we don't go through all the files!
+                ContentCache.FlushCache(this);
+            };
+        }
+        catch (PlatformNotSupportedException)
+        {
+            // Not available on Android.
+        }
 
         foreach (var server in Parameters.Servers)
         {

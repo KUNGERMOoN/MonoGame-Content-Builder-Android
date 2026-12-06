@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using Assimp;
 using Assimp.Unmanaged;
 using Microsoft.Xna.Framework.Content.Pipeline.Graphics;
+using MonoGame.Framework.Content.Pipeline;
 using MonoGame.Framework.Utilities;
 
 namespace Microsoft.Xna.Framework.Content.Pipeline
@@ -262,6 +263,15 @@ namespace Microsoft.Xna.Framework.Content.Pipeline
             ArgumentNullException.ThrowIfNull(context);
 
             _context = context;
+
+            // Android has no NuGet native assets; the library comes from PipelineNativeLibraries.
+            if (AndroidPlatform.IsAndroid && !AssimpLibrary.Instance.IsLibraryLoaded)
+            {
+                var path = AndroidNatives.Resolve("libassimp.so") ??
+                    throw new InvalidContentException($"libassimp.so for Android {AndroidPlatform.Abi} could not be found. {AndroidNatives.DescribeSearchLocations()}");
+                _context.Logger.Log(LogLevel.Info, $"Loading assimp from {path}");
+                AssimpLibrary.Instance.LoadLibrary(path);
+            }
 
             if (!AssimpLibrary.Instance.IsLibraryLoaded)
             {
